@@ -5,7 +5,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q boiler-checklist-android.zip
+      - run: |
+          Z=$(LC_ALL=C ls *.zip | head -1)
+          echo "Using $Z"
+          unzip -q "$Z"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
