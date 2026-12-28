@@ -1,25 +1,33 @@
-name: Build APK
-on: [push, workflow_dispatch]
+
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - run: |
-          Z=$(git -c core.quotepath=off log --name-only --diff-filter=AM --format= -- '*.zip' | head -1)
-          echo "Using $Z"
-          unzip -q "$Z"
-      - uses: actions/setup-java@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
-          gradle-version: 8.7
-      - run: gradle -p boiler-app assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: boiler-checklist-apk
-          path: boiler-app/app/build/outputs/apk/debug/app-debug.apk
+          name: RizzMaster-AI-APK
+          path: app/build/outputs/apk/debug/*.apk
