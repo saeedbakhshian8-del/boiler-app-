@@ -23,21 +23,27 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Find Android Project
+      - name: Extract Project ZIP
         run: |
-          echo "Repository files:"
-          ls -la
+          ARCHIVE=$(find . -maxdepth 1 -name 'RizzMasterAI-Android-GitHub*.zip' -print -quit)
 
-          PROJECT_FILE=$(find . -name settings.gradle.kts \
-            -not -path '*/.gradle/*' -print -quit)
+          if [ -z "$ARCHIVE" ]; then
+            echo "Project ZIP not found!"
+            exit 1
+          fi
+
+          mkdir -p extracted
+          unzip -q "$ARCHIVE" -d extracted
+
+          PROJECT_FILE=$(find extracted -name settings.gradle.kts -print -quit)
 
           if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: settings.gradle.kts not found!"
+            echo "settings.gradle.kts not found!"
+            find extracted -maxdepth 3 -type f
             exit 1
           fi
 
           PROJECT_DIR=$(dirname "$PROJECT_FILE")
-          echo "Project directory: $PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
       - name: Build APK
