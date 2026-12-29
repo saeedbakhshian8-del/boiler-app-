@@ -1,57 +1,29 @@
-
-name: Build RizzMaster AI
-
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-
+name: Build APK
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Unzip project
+        run: |
+          Z=$(git -c core.quotepath=off log --name-only --diff-filter=AM --format= -- '*.zip' | head -1)
+          echo "Using $Z"
+          unzip -q "$Z" -d proj
+          P=$(dirname "$(find proj -name settings.gradle | head -1)")
+          echo "Project dir: $P"
+          echo "PROJECT=$P" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Extract Project ZIP
-        run: |
-          ARCHIVE=$(find . -maxdepth 1 -name 'RizzMasterAI-Android-GitHub*.zip' -print -quit)
-
-          if [ -z "$ARCHIVE" ]; then
-            echo "Project ZIP not found!"
-            exit 1
-          fi
-
-          mkdir -p extracted
-          unzip -q "$ARCHIVE" -d extracted
-
-          PROJECT_FILE=$(find extracted -name settings.gradle.kts -print -quit)
-
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "settings.gradle.kts not found!"
-            find extracted -maxdepth 3 -type f
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$PROJECT_FILE")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
-
-      - name: Build APK
-        run: gradle -p "$PROJECT_DIR" :app:assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          name: RizzMaster-AI-APK
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+          gradle-version: 8.7
+      - run: gradle -p "$PROJECT" assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hazerjavab-apk
+          path: ${{ env.PROJECT }}/app/build/outputs/apk/debug/app-debug.apk
