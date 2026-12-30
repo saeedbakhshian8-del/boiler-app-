@@ -25,5 +25,5 @@ jobs:
       - run: gradle -p "$PROJECT" assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: hazerjavab-apk
+          name: dragiran-apk
           path: ${{ env.PROJECT }}/app/build/outputs/apk/debug/app-debug.apk
